@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "id": "freesilicon.silicon-vitals",
+  "name": "Silicon Vitals",
+  "version": "0.1.0",
+  "author": "FreeSilicon",
+  "license": "MIT",
+  "description": "Live SoC thermals, battery, GPU and memory devfreq clocks, accelerator status, and local AI/dictation controls for Omarchy and Omamobile.",
+  "kinds": [
+    "service",
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "service": "Service.qml",
+    "barWidget": "Panel.qml"
+  },
+  "barWidget": {
+    "displayName": "Silicon Vitals",
+    "description": "SoC temperature, battery/power, GPU & memory devfreq, accelerator devices, and local AI/dictation status.",
+    "category": "System",
+    "aliases": [
+      "silicon",
+      "vitals",
+      "thermal",
+      "gpu",
+      "npu",
+      "tpu",
+      "ai",
+      "models",
+      "dictation"
+    ],
+    "allowMultiple": false,
+    "defaultSection": "right",
+    "defaults": {
+      "temperatureUnit": "C",
+      "refreshInterval": "5",
+      "showPowerInBar": true,
+      "showAcceleratorInBar": true
+    },
+    "schema": [
+      {
+        "key": "temperatureUnit",
+        "type": "enum",
+        "label": "Temperature unit",
+        "options": [
+          "C",
+          "F"
+        ],
+        "defaultValue": "C"
+      },
+      {
+        "key": "refreshInterval",
+        "type": "enum",
+        "label": "Refresh interval (seconds)",
+        "options": [
+          "2",
+          "5",
+          "10",
+          "30"
+        ],
+        "defaultValue": "5"
+      },
+      {
+        "key": "showPowerInBar",
+        "type": "boolean",
+        "label": "Show battery and power in bar",
+        "defaultValue": true
+      },
+      {
+        "key": "showAcceleratorInBar",
+        "type": "boolean",
+        "label": "Show GPU or local AI badge in bar",
+        "defaultValue": true
+      }
+    ]
+  }
+}

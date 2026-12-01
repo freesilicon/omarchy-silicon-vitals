@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+node --test "$root/tests"/*.test.js
+
+qml_test_runner="${QML_TEST_RUNNER:-}"
+if [[ -z "$qml_test_runner" ]]; then
+  if [[ -x /usr/lib/qt6/bin/qmltestrunner ]]; then
+    qml_test_runner=/usr/lib/qt6/bin/qmltestrunner
+  elif command -v qmltestrunner >/dev/null 2>&1; then
+    qml_test_runner="$(command -v qmltestrunner)"
+  fi
+fi
+
+if [[ -n "$qml_test_runner" ]]; then
+  QT_QPA_PLATFORM=offscreen \
+  QT_QUICK_BACKEND=software \
+  "$qml_test_runner" \
+    -input "$root/tests/qml" \
+    -import "$root/tests/qml/imports" \
+    -o -,txt
+else
+  echo "SKIP: qmltestrunner not found on host (set QML_TEST_RUNNER or run inside Qt6 container)" >&2
+  exit 1
+fi
