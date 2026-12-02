@@ -158,29 +158,7 @@ Panel {
     function toggleAi(): string { return service.toggleAiModel() ? "ok" : "unavailable" }
     function toggleDictation(): string { return service.toggleDictation() ? "ok" : "unavailable" }
     function status(): string {
-      return JSON.stringify({
-        platform: service.telemetry.platform,
-        thermals: {
-          socC: service.telemetry.thermals.socC,
-          peakC: service.telemetry.thermals.peakC,
-          status: service.telemetry.thermals.status,
-          zoneCount: service.telemetry.thermals.zones.length
-        },
-        power: {
-          present: service.telemetry.power.present,
-          batteryPercent: service.telemetry.power.batteryPercent,
-          watts: service.telemetry.power.watts,
-          status: service.telemetry.power.status
-        },
-        devfreqCount: service.telemetry.devfreq.devices.length,
-        drmCount: service.telemetry.drm.devices.length,
-        acceleratorCount: service.telemetry.accelerators.nodes.length,
-        nvidiaCount: service.telemetry.nvidia.gpus.length,
-        modelsState: service.models.state,
-        dictation: service.dictation,
-        barPill: root.barPillText,
-        error: service.lastError
-      })
+      return service.statusJson ? service.statusJson() : JSON.stringify({ error: "unavailable" })
     }
   }
 

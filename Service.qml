@@ -308,4 +308,49 @@ Item {
       root.refresh()
     }
   }
+
+  function statusJson() {
+    var gpu = telemetry && telemetry.devfreq ? telemetry.devfreq.gpu : null
+    var accels = telemetry && telemetry.accelerators ? telemetry.accelerators.nodes : []
+    return JSON.stringify({
+      platform: telemetry ? telemetry.platform : null,
+      thermals: telemetry ? {
+        socC: telemetry.thermals.socC,
+        peakC: telemetry.thermals.peakC,
+        status: telemetry.thermals.status,
+        zoneCount: telemetry.thermals.zones.length
+      } : null,
+      power: telemetry ? {
+        present: telemetry.power.present,
+        batteryPercent: telemetry.power.batteryPercent,
+        watts: telemetry.power.watts,
+        status: telemetry.power.status
+      } : null,
+      gpuCurHz: gpu ? gpu.curHz : 0,
+      devfreqCount: telemetry && telemetry.devfreq ? telemetry.devfreq.devices.length : 0,
+      drmCount: telemetry && telemetry.drm ? telemetry.drm.devices.length : 0,
+      nvidiaCount: telemetry && telemetry.nvidia ? telemetry.nvidia.gpus.length : 0,
+      acceleratorCount: accels ? accels.length : 0,
+      acceleratorKind: accels && accels.length > 0 ? accels[0].kind : "",
+      modelsState: models ? models.state : "unavailable",
+      primaryModel: models && models.primaryModel ? models.primaryModel.name : "",
+      dictation: dictation || null,
+      dictationState: dictation ? dictation.state : "unconfigured",
+      temperatureUnit: temperatureUnit,
+      error: lastError || ""
+    })
+  }
+
+  Loader {
+    active: root.active
+    sourceComponent: Component {
+      IpcHandler {
+        target: "freesilicon.silicon-vitals.service"
+        function status(): string { return root.statusJson() }
+        function refresh(): string { root.refresh(); return "ok" }
+        function toggleAi(): string { return root.toggleAiModel() ? "ok" : "unavailable" }
+        function toggleDictation(): string { return root.toggleDictation() ? "ok" : "unavailable" }
+      }
+    }
+  }
 }
