@@ -38,13 +38,17 @@ test("clean-room public release audit: zero private/RE terms across repository",
     /\bmustang\b/i,
     /\brango\b/i,
     /\blaguna\b/i,
+    /\bkodiak\b/i,
+    /\byogi\b/i,
     /\bsaari-co\b/i,
     /\bx-api\b/i,
     /\bfirebed\b/i,
     /\bcrabbox\b/i,
     /\bsmoky\b/i,
     /\bcp-1\b/i,
-    /\bspark-[12]\b/i
+    /\bspark-[12]\b/i,
+    /\bbobbybones\b/i,
+    /\/Users\//i
   ]
 
   const files = [
