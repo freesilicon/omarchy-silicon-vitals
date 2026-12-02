@@ -99,6 +99,18 @@ test("dictationProbeCommand reads omarchy/defaults/dictation and earwig status",
     assert.equal(parsed.installed, true)
     assert.equal(parsed.state, "idle")
     assert.equal(parsed.recording, false)
+
+    // Multi-line JSON output (earwig JSON mode)
+    writeFile(earwigBin, '#!/bin/sh\ncat <<EOF\n{\n  "state": {\n    "state": "recording"\n  },\n  "model": {\n    "state": "ready"\n  }\n}\nEOF\n')
+    fs.chmodSync(earwigBin, 0o755)
+    const jsonRes = spawnSync(cmd[0], cmd.slice(1), {
+      encoding: "utf8",
+      env: { ...process.env, PATH: `${binDir}:${process.env.PATH}` }
+    })
+    assert.equal(jsonRes.status, 0, jsonRes.stderr)
+    const parsedJson = Model.parseDictationStatus(jsonRes.stdout)
+    assert.equal(parsedJson.state, "recording")
+    assert.equal(parsedJson.recording, true)
   } finally {
     fs.rmSync(root, { recursive: true, force: true })
   }

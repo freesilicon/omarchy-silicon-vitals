@@ -21,6 +21,13 @@ function cleanText(value, maxLen) {
   return text
 }
 
+function normalizeModelName(raw) {
+  var text = cleanText(raw, 96)
+  if (!text) return ""
+  var stripped = text.replace(/\s*\([^)]*\)(?:\s+(?:Stage|Rev|EVT|DVT|PVT)\b.*)?$/i, "").trim()
+  return stripped || text
+}
+
 function shellQuote(value) {
   return "'" + String(value || "").replace(/'/g, "'\\''") + "'"
 }
@@ -157,7 +164,7 @@ function classifyDevfreqRole(id, name) {
   var hay = (String(id || "") + " " + String(name || "")).toLowerCase()
   if (/(gpu|adreno|kgsl|panthor|mali|pvr|powervr|drm|3d)/.test(hay)) return "gpu"
   if (/(npu|tpu|edgetpu|dsp|cdsp|hexagon|aiu|dla)/.test(hay)) return "npu"
-  if (/(ddr|dram|emc|mem|memlat|llcc|noc|fabric|bus|cci|bwmon|l3|snoc|bimc|ufs)/.test(hay)) return "fabric"
+  if (/(ddr|dram|emc|mem|memlat|llcc|noc|fabric|fab|gmc|bus|cci|bwmon|l3|snoc|bimc|ufs)/.test(hay)) return "fabric"
   return "other"
 }
 
@@ -263,6 +270,7 @@ function parsePowerSupply(cols) {
   if (watts !== null && status.toLowerCase() === "discharging" && watts > 0) {
     watts = -watts
   }
+  if (watts === 0) watts = 0
 
   var tempC = null
   if (isFinite(tempRaw)) {
@@ -357,7 +365,7 @@ function parseTelemetryOutput(raw) {
     var cols = line.split("\t")
     if (section === "META") {
       if (cols[0] === "arch") arch = cleanText(cols[1] || "unknown", 32)
-      else if (cols[0] === "model") modelName = cleanText(cols[1] || "", 96)
+      else if (cols[0] === "model") modelName = normalizeModelName(cols[1] || "")
     } else if (section === "THERMAL") {
       var z = parseThermalZone(cols)
       if (z) zones.push(z)
@@ -571,7 +579,22 @@ function dictationProbeCommand(configHome) {
     "  case \"$BACKEND\" in",
     "    earwig)",
     "      if command -v earwig >/dev/null 2>&1; then",
-    "        STATE=$(earwig status 2>/dev/null | head -n 1 | tr -d '\\r\\n' || true)",
+    "        RAW=$(earwig status 2>/dev/null || true)",
+    "        L1=$(printf '%s\\n' \"$RAW\" | sed '/^[[:space:]]*$/d' | head -n 1 | sed 's/^[[:space:]]*//')",
+    "        case \"$L1\" in",
+    "          \\{*)",
+    "            if command -v jq >/dev/null 2>&1; then",
+    "              STATE=$(printf '%s' \"$RAW\" | jq -r '.state.state // (.state | select(type==\"string\")) // empty' 2>/dev/null || true)",
+    "            fi",
+    "            if [ -z \"$STATE\" ] || [ \"$STATE\" = 'unknown' ]; then",
+    "              STATE=$(printf '%s' \"$RAW\" | tr -d '\\r\\n' | sed -n 's/.*\"state\"[[:space:]]*:[[:space:]]*{[[:space:]]*\"state\"[[:space:]]*:[[:space:]]*\"\\([^\"]*\\)\".*/\\1/p' | head -n 1)",
+    "            fi",
+    "            if [ -z \"$STATE\" ] || [ \"$STATE\" = 'unknown' ]; then",
+    "              STATE=$(printf '%s' \"$RAW\" | tr -d '\\r\\n' | sed -n 's/.*\"state\"[[:space:]]*:[[:space:]]*\"\\([^\"]*\\)\".*/\\1/p' | head -n 1)",
+    "            fi ;;",
+    "          *)",
+    "            STATE=$(printf '%s\\n' \"$RAW\" | head -n 1 | tr -d '\\r\\n') ;;",
+    "        esac",
     "        [ -n \"$STATE\" ] || { pgrep -x earwig >/dev/null 2>&1 && STATE='active' || STATE='idle'; }",
     "      else STATE='missing'; fi ;;",
     "    voxtype)",
@@ -699,6 +722,7 @@ if (typeof module !== "undefined" && module.exports) {
     THERMAL_WARM_C: THERMAL_WARM_C,
     THERMAL_HOT_C: THERMAL_HOT_C,
     cleanText: cleanText,
+    normalizeModelName: normalizeModelName,
     shellQuote: shellQuote,
     clampRefreshIntervalSec: clampRefreshIntervalSec,
     normalizeTemperatureUnit: normalizeTemperatureUnit,

@@ -152,6 +152,8 @@ Panel {
     function show(): void { root.open() }
     function hide(): void { root.close() }
     function toggle(): void { root.toggle() }
+    function openSettings(): void { root.open(); root.showSettings(true) }
+    function closeSettings(): void { root.showSettings(false) }
     function refresh(): string { root.broadcastRefresh(); return "ok" }
     function toggleAi(): string { return service.toggleAiModel() ? "ok" : "unavailable" }
     function toggleDictation(): string { return service.toggleDictation() ? "ok" : "unavailable" }
@@ -182,11 +184,24 @@ Panel {
     }
   }
 
+  Text {
+    id: barPillMeasure
+    visible: false
+    textFormat: Text.PlainText
+    text: root.barPillText
+    font.family: root.fontFamily
+    font.pixelSize: button.fontSize
+    renderType: Text.NativeRendering
+  }
+
   BarIconButton {
     id: button
     anchors.fill: parent
     bar: root.bar
     labelText: root.barPillText
+    fixedWidth: button.vertical ? -1 : (labelText !== ""
+      ? Math.ceil(barPillMeasure.implicitWidth + button.canvasSize + Style.space(16))
+      : button.slotSize)
     iconComponent: Component {
       Item {
         SiliconIcon {
@@ -397,6 +412,8 @@ Panel {
                   font.family: root.fontFamily
                   font.pixelSize: Style.font.caption
                   width: parent.width
+                  wrapMode: Text.WordWrap
+                  maximumLineCount: 2
                   elide: Text.ElideRight
                 }
               }
@@ -426,9 +443,6 @@ Panel {
                     if (service.telemetry.power.batteryTempC !== null) {
                       bits.push("Batt " + Model.formatTemp(service.telemetry.power.batteryTempC, service.temperatureUnit))
                     }
-                    if (service.telemetry.memory.totalGib !== null) {
-                      bits.push("RAM " + Model.formatGib(service.telemetry.memory.usedGib) + "/" + Model.formatGib(service.telemetry.memory.totalGib))
-                    }
                     return bits.join(" · ")
                   }
                   color: root.dim
@@ -436,6 +450,18 @@ Panel {
                   font.pixelSize: Style.font.caption
                 }
               }
+            }
+
+            Text {
+              visible: service.telemetry.memory.totalGib !== null
+              width: parent.width
+              textFormat: Text.PlainText
+              text: "Memory: " + Model.formatGib(service.telemetry.memory.usedGib)
+                + " / " + Model.formatGib(service.telemetry.memory.totalGib)
+                + (service.telemetry.memory.usedPercent !== null ? " (" + service.telemetry.memory.usedPercent + "%)" : "")
+              color: root.dim
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.caption
             }
 
             PanelSeparator { foreground: root.foreground }

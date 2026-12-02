@@ -150,3 +150,35 @@ test("handles Fahrenheit conversion, hot alerts, dictation states, and malformed
   const hot = Model.parseTelemetryOutput(hotSample)
   assert.equal(hot.thermals.status, "hot")
 })
+
+test("classifies fabric/GMC devfreq, strips DTB board suffixes, and normalizes -0 watts", () => {
+  assert.equal(Model.classifyDevfreqRole("fabhbw-freq", "fabhbw-freq"), "fabric")
+  assert.equal(Model.classifyDevfreqRole("gmc-freq", "gmc-freq"), "fabric")
+  assert.equal(Model.classifyDevfreqRole("memss-freq", "memss-freq"), "fabric")
+
+  assert.equal(Model.normalizeModelName("Example Phone 10 Pro (board0) Stage 1"), "Example Phone 10 Pro")
+  assert.equal(Model.normalizeModelName("NVIDIA DGX Spark GB10"), "NVIDIA DGX Spark GB10")
+
+  const sample = [
+    "@@META",
+    "arch\taarch64",
+    "model\tExample Phone 10 Pro (board0) Stage 1",
+    "@@THERMAL",
+    "thermal_zone1\tbig-thermal\t36000",
+    "@@POWER",
+    "max77779-battery\tBattery\tUnknown\t87\t275\t\t-1562\t4320703\t",
+    "@@DEVFREQ",
+    "34f00000.gpu\t34f00000.gpu\t198000000\t198000000\t1094000000\tsimple_ondemand\t",
+    "fabhbw-freq\tfabhbw-freq\t172000000\t172000000\t711000000\tuserspace\t",
+    "gmc-freq\tgmc-freq\t409000000\t409000000\t4224000000\tuserspace\t",
+    "memss-freq\tmemss-freq\t178000000\t178000000\t932000000\tuserspace\t"
+  ].join("\n")
+
+  const t = Model.parseTelemetryOutput(sample)
+  assert.equal(t.platform.modelName, "Example Phone 10 Pro")
+  assert.equal(Object.is(t.power.watts, -0), false)
+  assert.equal(t.power.watts, 0)
+  assert.equal(Model.formatWatts(t.power.watts), "0.0W")
+  assert.equal(t.devfreq.gpu.role, "gpu")
+  assert.equal(t.devfreq.fabric.length, 3)
+})
